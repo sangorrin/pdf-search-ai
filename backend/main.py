@@ -1,7 +1,8 @@
 import os
 import uuid
+import re
 import fitz  # PyMuPDF
-from typing import Dict, Optional
+from typing import Dict, Optional, List
 from datetime import datetime
 from fastapi import FastAPI, UploadFile, File, BackgroundTasks, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -53,6 +54,7 @@ class JobStatus(BaseModel):
     job_id: str
     status: str  # "processing", "completed", "failed"
     pinecone_id: Optional[str] = None
+    pdf_name: Optional[str] = None
     error: Optional[str] = None
     created_at: str
 
@@ -65,6 +67,26 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     response: str
 
+
+class PDFInfo(BaseModel):
+    name: str
+    pinecone_id: str
+    created_at: Optional[str] = None
+
+def sanitize_index_name(filename: str) -> str:
+    """Sanitize PDF filename for use as Pinecone index name."""
+    # Remove .pdf extension
+    name = filename.replace('.pdf', '').replace('.PDF', '')
+    # Replace non-alphanumeric characters with hyphens
+    name = re.sub(r'[^a-zA-Z0-9]+', '-', name)
+    # Convert to lowercase and trim hyphens
+    name = name.lower().strip('-')
+    # Limit length (Pinecone has limits)
+    name = name[:45]
+    # Ensure it starts with a letter
+    if name and not name[0].isalpha():
+        name = 'pdf-' + name
+    return name or 'pdf-doc'
 
 def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> list[str]:
     """Split text into overlapping chunks."""
@@ -81,7 +103,7 @@ def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> list[st
     return chunks
 
 
-def process_pdf(job_id: str, file_path: str):
+def process_pdf(job_id: str, file_path: str, pdf_name: str):
     """Background task to process PDF and store in Pinecone."""
     try:
         # Update job status
@@ -97,8 +119,8 @@ def process_pdf(job_id: str, file_path: str):
         # Chunk the text
         chunks = chunk_text(full_text)
 
-        # Create unique index name for this PDF
-        index_name = f"pdf-{job_id[:8]}"
+        # Create index name from PDF name
+        index_name = sanitize_index_name(pdf_name)
 
         # Create or get Pinecone index
         existing_indexes = [index.name for index in pinecone_client.list_indexes()]
@@ -147,6 +169,7 @@ def process_pdf(job_id: str, file_path: str):
         # Update job status
         jobs[job_id]["status"] = "completed"
         jobs[job_id]["pinecone_id"] = index_name
+        jobs[job_id]["pdf_name"] = pdf_name
 
         # Clean up temporary file
         os.remove(file_path)
@@ -181,12 +204,13 @@ async def upload_pdf(
         "job_id": job_id,
         "status": "processing",
         "pinecone_id": None,
+        "pdf_name": file.filename,
         "error": None,
         "created_at": datetime.now().isoformat()
     }
 
     # Start background processing
-    background_tasks.add_task(process_pdf, job_id, file_path)
+    background_tasks.add_task(process_pdf, job_id, file_path, file.filename)
 
     return {"job_id": job_id}
 
@@ -251,6 +275,32 @@ Context:
 
         return {"response": answer}
 
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get("/api/pdfs", response_model=List[PDFInfo])
+async def list_pdfs():
+    """List all existing PDFs in Pinecone."""
+    try:
+        indexes = pinecone_client.list_indexes()
+        pdf_list = []
+
+        for index_info in indexes:
+            # Try to find a matching job for this index
+            matching_job = None
+            for job in jobs.values():
+                if job.get("pinecone_id") == index_info.name and job.get("status") == "completed":
+                    matching_job = job
+                    break
+
+            pdf_list.append(PDFInfo(
+                name=matching_job.get("pdf_name", index_info.name) if matching_job else index_info.name,
+                pinecone_id=index_info.name,
+                created_at=matching_job.get("created_at") if matching_job else None
+            ))
+
+        return pdf_list
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 

@@ -35,14 +35,9 @@ A single-page web application that allows users to upload PDF datasheets and ask
 
 ## Setup
 
-### 1. Clone and Configure
+### local: dockerfile
 
-```bash
-cd search-pdf-ai
-cp .env.example .env
-```
-
-Edit `.env` with your credentials:
+Create a `.env` file with your credentials:
 ```env
 PINECONE_API_KEY=your_pinecone_api_key
 PINECONE_ENVIRONMENT=us-east-1
@@ -51,23 +46,34 @@ OPENAI_MODEL=gpt-5
 OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-### 2. Install Backend Dependencies
+Build and run the Docker container:
+```bash
+docker build --no-cache -t search-pdf-ai .
+docker run -p 8000:8000 --env-file .env search-pdf-ai
+```
 
+The application will be available at `http://localhost:8000`
+
+### local: with conda and npm run dev
+
+Clone and configure:
+```bash
+cd search-pdf-ai
+cp .env.example .env (edit)
+```
+
+Install backend dependencies:
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. Install Frontend Dependencies
-
+Install frontend dependencies:
 ```bash
 cd frontend
 npm install
 ```
 
-## Local Development
-
-### Run Backend
-
+Run backend:
 ```bash
 # From project root
 uvicorn backend.main:app --reload --port 8000
@@ -75,8 +81,7 @@ uvicorn backend.main:app --reload --port 8000
 
 The API will be available at `http://localhost:8000`
 
-### Run Frontend
-
+Run frontend:
 ```bash
 # From frontend directory
 npm run dev
@@ -84,8 +89,7 @@ npm run dev
 
 The frontend will be available at `http://localhost:5173`
 
-### Build Frontend for Production
-
+Build frontend for production:
 ```bash
 # From frontend directory
 npm run build
@@ -93,30 +97,31 @@ npm run build
 
 The built files will be in `frontend/dist/` and will be served by FastAPI in production.
 
-## Deployment to fly.io
+### fly.io
 
-### 1. Install fly.io CLI
-
+Install fly.io CLI:
 ```bash
 brew install flyctl  # macOS
 # or visit https://fly.io/docs/hands-on/install-flyctl/
 ```
 
-### 2. Login to fly.io
-
+Login to fly.io:
 ```bash
 fly auth login
 ```
 
-### 3. Create and Configure App
-
+Create and configure app:
 ```bash
 fly launch
 # Follow prompts, use the fly.toml configuration
 ```
 
-### 4. Set Environment Secrets
+Set environment secrets from your .env file:
+```bash
+cat .env | fly secrets import
+```
 
+Or set them individually:
 ```bash
 fly secrets set PINECONE_API_KEY=your_api_key
 fly secrets set PINECONE_ENVIRONMENT=us-east-1
@@ -125,8 +130,7 @@ fly secrets set OPENAI_MODEL=gpt-5
 fly secrets set OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 ```
 
-### 5. Deploy
-
+Deploy:
 ```bash
 fly deploy
 ```

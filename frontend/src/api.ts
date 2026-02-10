@@ -8,8 +8,15 @@ export interface JobStatus {
   job_id: string
   status: 'processing' | 'completed' | 'failed'
   pinecone_id?: string
+  pdf_name?: string
   error?: string
   created_at: string
+}
+
+export interface PDFInfo {
+  name: string
+  pinecone_id: string
+  created_at?: string
 }
 
 export interface ChatRequest {
@@ -45,5 +52,10 @@ export const sendChatMessage = async (
     pinecone_id: pineconeId,
     message,
   })
+  return response.data
+}
+
+export const listPDFs = async (): Promise<PDFInfo[]> => {
+  const response = await api.get('/pdfs')
   return response.data
 }
