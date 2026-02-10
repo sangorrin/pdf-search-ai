@@ -1,7 +1,7 @@
 # Multi-stage build for Vue frontend and FastAPI backend
 
 # Stage 1: Build Vue frontend
-FROM node:22-alpine as frontend-builder
+FROM node:22-alpine AS frontend-builder
 
 WORKDIR /frontend
 
