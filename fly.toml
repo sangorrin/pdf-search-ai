@@ -1,4 +1,4 @@
-app = "search-pdf-ai"
+app = "pdf-search-ai"
 primary_region = "iad"
 
 [build]

@@ -48,8 +48,8 @@ OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 
 Build and run the Docker container:
 ```bash
-docker build --no-cache -t search-pdf-ai .
-docker run -p 8000:8000 --env-file .env search-pdf-ai
+docker build --no-cache -t pdf-search-ai .
+docker run -p 8000:8000 --env-file .env pdf-search-ai
 ```
 
 The application will be available at `http://localhost:8000`
@@ -58,7 +58,7 @@ The application will be available at `http://localhost:8000`
 
 Clone and configure:
 ```bash
-cd search-pdf-ai
+cd pdf-search-ai
 cp .env.example .env (edit)
 ```
 
@@ -135,7 +135,7 @@ Deploy:
 fly deploy
 ```
 
-Your app will be available at `https://search-pdf-ai.fly.dev` (or your custom domain)
+Your app will be available at `https://pdf-search-ai.fly.dev` (or your custom domain)
 
 ## How It Works
 
@@ -162,7 +162,7 @@ Your app will be available at `https://search-pdf-ai.fly.dev` (or your custom do
 ## Project Structure
 
 ```
-search-pdf-ai/
+pdf-search-ai/
 ├── backend/
 │   ├── __init__.py
 │   └── main.py              # FastAPI application
@@ -320,7 +320,7 @@ fly logs
 
 Restart app:
 ```bash
-fly apps restart search-pdf-ai
+fly apps restart pdf-search-ai
 ```
 
 ## License
