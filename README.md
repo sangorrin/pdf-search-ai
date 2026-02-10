@@ -133,6 +133,7 @@ fly secrets set OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 Deploy:
 ```bash
 fly deploy
+fly scale count 1
 ```
 
 Your app will be available at `https://pdf-search-ai.fly.dev` (or your custom domain)
